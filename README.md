@@ -2,7 +2,7 @@
 
 My personal site, built as a terminal you can actually type into. Recruiters who'd rather not type can tap the command buttons or switch to a normal page with one click.
 
-**Live:** _coming soon_
+**Live:** [manjilkhatiwada.vercel.app](https://manjilkhatiwada.vercel.app) · plain view: [manjilkhatiwada.vercel.app/#plain](https://manjilkhatiwada.vercel.app/#plain)
 
 ![Terminal view](docs/terminal.jpg)
 
@@ -25,7 +25,7 @@ There are a few hidden ones too (`ls`, `cat`, `history`, `date`, and one for rec
 - **Tab completion** for commands and project names, **↑ / ↓ history**, and `Ctrl+L` to clear
 - **"Did you mean…?"** suggestions for typos, using Levenshtein distance
 - **Tap-friendly:** command buttons under the terminal, and every name in the output is clickable, so it works on a phone without the keyboard
-- **Plain view** at [`/#plain`](#) for anyone who just wants a normal page, plus screen-reader users and search engines
+- **Plain view** at [`/#plain`](https://manjilkhatiwada.vercel.app/#plain) for anyone who just wants a normal page, plus screen-reader users and search engines
 - Three colour themes, remembered between visits
 - Respects Reduce Motion
 
