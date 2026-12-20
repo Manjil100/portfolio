@@ -92,6 +92,161 @@
     );
   }
 
+  /* ---------- live GitHub data ----------
+   * Read straight from the public GitHub REST API in the visitor's browser.
+   * Unauthenticated calls are limited to 60 an hour per visitor, so answers
+   * are cached for 10 minutes and a rate-limit reply is handled gracefully. */
+  const GH_API = 'https://api.github.com';
+  const GH_TTL = 10 * 60 * 1000;
+  const ghCache = {};
+  const session = {
+    get(k) {
+      try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; }
+    },
+    set(k, v) {
+      try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ }
+    },
+  };
+
+  async function gh(path) {
+    const key = `gh:${path}`;
+    const hit = ghCache[key] || session.get(key);
+    if (hit && Date.now() - hit.t < GH_TTL) return hit.data;
+    const res = await fetch(GH_API + path, { headers: { Accept: 'application/vnd.github+json' } });
+    if (res.status === 403 || res.status === 429) {
+      const err = new Error('rate limited');
+      err.rateLimited = true;
+      err.reset = Number(res.headers.get('x-ratelimit-reset')) * 1000 || 0;
+      throw err;
+    }
+    if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+    const data = await res.json();
+    const entry = { t: Date.now(), data };
+    ghCache[key] = entry;
+    session.set(key, entry);
+    return data;
+  }
+
+  const rtf = new Intl.RelativeTimeFormat('en-NZ', { numeric: 'auto' });
+  function ago(iso) {
+    const secs = (new Date(iso).getTime() - Date.now()) / 1000;
+    const units = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
+    for (const [unit, size] of units) if (Math.abs(secs) >= size) return rtf.format(Math.round(secs / size), unit);
+    return 'just now';
+  }
+
+  /** Public repos, most recently pushed first, without forks or the profile README repo. */
+  async function recentRepos() {
+    const repos = await gh(`/users/${D.githubUser}/repos?sort=pushed&per_page=20&type=owner`);
+    return repos.filter((r) => !r.fork && r.name.toLowerCase() !== D.githubUser.toLowerCase());
+  }
+
+  /** A spinner line that removes itself when the work is done. */
+  function spinner(label) {
+    const el = add(`<span class="spin">⠋</span> ${label}`, 'ln dim');
+    const frames = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
+    let i = 0;
+    const id = reduced ? null : setInterval(() => (el.firstChild.textContent = frames[(i = (i + 1) % frames.length)]), 80);
+    scrollDown();
+    return () => {
+      clearInterval(id);
+      el.remove();
+    };
+  }
+
+  function ghError(err) {
+    if (err.rateLimited) {
+      const when = err.reset ? ` Try again ${ago(new Date(err.reset).toISOString())}.` : '';
+      add(`<span class="amber">GitHub's free API limit is used up for now.</span>${when} Meanwhile: ${ext(D.github, short(D.github))}`, 'ln');
+    } else {
+      add(`<span class="red">Couldn't reach GitHub</span> <span class="dim">(${esc(err.message)})</span>. You can still visit ${ext(D.github, short(D.github))}`, 'ln');
+    }
+  }
+
+  async function githubCommand(args) {
+    if (/^(--)?open$/i.test((args || '').trim())) {
+      const win = window.open(D.github, '_blank', 'noopener');
+      add(win === null ? `Here you go: ${ext(D.github, short(D.github))}` : `Opening ${ext(D.github, short(D.github))} …`, 'ln');
+      return;
+    }
+    const stop = spinner(`Fetching live data from github.com/${D.githubUser} …`);
+    try {
+      const [user, repos] = await Promise.all([gh(`/users/${D.githubUser}`), recentRepos()]);
+      stop();
+      add(`<span class="h">GitHub</span> <span class="dim">· live from api.github.com</span>`, 'ln');
+      add(
+        `<div class="rows">
+          <span class="k">profile</span><span>${ext(user.html_url, short(user.html_url))}</span>
+          <span class="k">public repos</span><span>${user.public_repos}</span>
+          <span class="k">followers</span><span>${user.followers}</span>
+          <span class="k">joined</span><span>${new Date(user.created_at).getFullYear()}</span>
+        </div>`,
+        'block'
+      );
+      add('<span class="h">Recently pushed</span>', 'ln');
+      const list = repos
+        .slice(0, 6)
+        .map(
+          (r) => `<div class="proj">
+            <div class="proj-head">
+              ${ext(r.html_url, r.name, 'repo-link')}
+              ${r.language ? `<span class="violet">${esc(r.language)}</span>` : ''}
+              ${r.stargazers_count ? `<span class="amber">★ ${r.stargazers_count}</span>` : ''}
+              <span class="dim">· pushed ${ago(r.pushed_at)}</span>
+            </div>
+            ${r.description ? `<div class="dim">${esc(r.description)}</div>` : ''}
+          </div>`
+        )
+        .join('');
+      add(list, 'block');
+      add(`<span class="dim">Next:</span> ${run('git log')} <span class="dim">for the latest commits ·</span> ${run('github open', 'open profile')}`, 'ln');
+    } catch (err) {
+      stop();
+      ghError(err);
+    }
+  }
+
+  async function gitLog() {
+    const stop = spinner('Reading recent commits from GitHub …');
+    try {
+      const repos = (await recentRepos()).slice(0, 4);
+      const lists = await Promise.all(
+        repos.map((r) =>
+          gh(`/repos/${D.githubUser}/${r.name}/commits?per_page=5`)
+            .then((cs) =>
+              cs.map((c) => ({
+                repo: r.name,
+                sha: c.sha.slice(0, 7),
+                url: c.html_url,
+                msg: c.commit.message.split('\n')[0],
+                date: c.commit.author.date,
+              }))
+            )
+            .catch(() => [])
+        )
+      );
+      const commits = lists.flat().sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 10);
+      stop();
+      if (!commits.length) {
+        add(`No public commits found. ${ext(D.github, short(D.github))}`, 'ln');
+        return;
+      }
+      add(`<span class="h">git log</span> <span class="dim">· latest public commits, live from GitHub</span>`, 'ln');
+      add(
+        commits
+          .map(
+            (c) =>
+              `<div class="commit"><a class="sha" href="${esc(c.url)}" target="_blank" rel="noopener">${c.sha}</a> <span class="cyan">(${esc(c.repo)})</span> ${esc(c.msg)} <span class="dim">· ${ago(c.date)}</span></div>`
+          )
+          .join(''),
+        'block'
+      );
+    } catch (err) {
+      stop();
+      ghError(err);
+    }
+  }
+
   /* ---------- commands ---------- */
   function findProject(q) {
     const s = (q || '').trim().toLowerCase();
@@ -106,16 +261,20 @@
     help: {
       desc: 'List the commands',
       fn() {
-        const main = ['about', 'projects', 'project', 'skills', 'experience', 'education', 'contact', 'theme', 'clear', 'plain'];
+        const main = ['about', 'projects', 'project', 'github', 'git', 'skills', 'experience', 'education', 'contact', 'theme', 'clear', 'plain'];
         add('<span class="h">Commands</span>', 'ln');
         add(
           `<div class="rows">${main
-            .map((c) => `<span class="k">${run(c === 'project' ? 'project subnetscope' : c, c)}</span><span>${COMMANDS[c].desc}</span>`)
+            .map((c) => {
+              const cmd = c === 'project' ? 'project subnetscope' : c === 'git' ? 'git log' : c;
+              const label = c === 'git' ? 'git log' : c;
+              return `<span class="k">${run(cmd, label)}</span><span>${COMMANDS[c].desc}</span>`;
+            })
             .join('')}</div>`,
           'block'
         );
         add(
-          `<span class="dim">Also try:</span> ${['neofetch', 'ls', 'whoami', 'history', 'date', 'github', 'sudo hire manjil']
+          `<span class="dim">Also try:</span> ${['neofetch', 'ls', 'whoami', 'history', 'date', 'git status', 'sudo hire manjil']
             .map((c) => run(c))
             .join('<span class="dim"> · </span>')}`,
           'ln'
@@ -319,10 +478,20 @@
     echo: { hidden: true, fn: (args) => add(esc(args || ''), 'ln') },
 
     github: {
-      hidden: true,
-      fn() {
-        const win = window.open(D.github, '_blank', 'noopener');
-        add(win === null ? `Here you go: ${ext(D.github, short(D.github))}` : `Opening ${ext(D.github, short(D.github))} …`, 'ln');
+      desc: 'My latest repos, live from GitHub',
+      fn: githubCommand,
+    },
+
+    commits: { hidden: true, fn: () => gitLog() },
+    activity: { hidden: true, fn: () => gitLog() },
+
+    git: {
+      desc: 'Latest commits, live from GitHub',
+      async fn(args) {
+        const sub = (args || '').trim().toLowerCase();
+        if (sub === 'log' || sub.startsWith('log ')) return gitLog();
+        if (sub === 'status') return add('On branch main\nYour branch is up to date with \'origin/main\'.\n\nnothing to commit, working tree clean', 'ln');
+        add(`Try ${run('git log')} to see my latest commits.`, 'ln');
       },
     },
 
@@ -360,7 +529,7 @@
   };
 
   // Friendly aliases.
-  const ALIASES = { '?': 'help', man: 'help', work: 'experience', jobs: 'experience', study: 'education', school: 'education', resume: 'cv', mail: 'email', banner: 'neofetch', gui: 'plain', hi: 'hello', hey: 'hello', kia: 'hello' };
+  const ALIASES = { '?': 'help', man: 'help', work: 'experience', jobs: 'experience', study: 'education', school: 'education', resume: 'cv', mail: 'email', banner: 'neofetch', gui: 'plain', gh: 'github', hi: 'hello', hey: 'hello', kia: 'hello' };
   COMMANDS.hello = { hidden: true, fn: () => add(`Kia ora! Type ${run('help')} to get started.`, 'ln') };
 
   function entry(e) {
@@ -526,6 +695,7 @@
       </header>
       <section><h2>About</h2>${D.about.map((p) => `<p>${esc(p)}</p>`).join('')}</section>
       <section><h2>Projects</h2><div class="cards">${projectCards}</div></section>
+      <section id="gh-section"><h2>Latest on GitHub</h2><div class="gh-live" id="gh-live"><p class="muted-line">Loading from GitHub…</p></div></section>
       <section><h2>Experience</h2><div class="timeline">${timeline(D.experience)}</div></section>
       <section><h2>Education</h2><div class="timeline">${timeline(D.education)}</div></section>
       <section><h2>Skills</h2><div class="skillgrid">${D.skills
@@ -535,6 +705,27 @@
     `;
     $('#to-term', plain).addEventListener('click', showTerminal);
     plainBuilt = true;
+    loadPlainGithub();
+  }
+
+  async function loadPlainGithub() {
+    const box = $('#gh-live', plain);
+    try {
+      const repos = (await recentRepos()).slice(0, 4);
+      box.innerHTML = `<ul class="gh-list">${repos
+        .map(
+          (r) => `<li>
+            <a href="${esc(r.html_url)}" target="_blank" rel="noopener">${esc(r.name)}</a>
+            ${r.language ? `<span class="lang">${esc(r.language)}</span>` : ''}
+            <span class="when">pushed ${ago(r.pushed_at)}</span>
+            ${r.description ? `<p>${esc(r.description)}</p>` : ''}
+          </li>`
+        )
+        .join('')}</ul>
+        <p class="muted-line">Pulled live from the GitHub API. <a href="${D.github}" target="_blank" rel="noopener">See everything on GitHub ↗</a></p>`;
+    } catch {
+      $('#gh-section', plain).remove(); // no live data, so no empty section
+    }
   }
 
   function showPlain() {

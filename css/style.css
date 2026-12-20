@@ -232,6 +232,14 @@ code.inline { color: var(--cyan); }
 .list li::before { content: '›'; color: var(--green); margin-right: 8px; }
 .entry { margin: 4px 0 12px; }
 
+/* live GitHub output */
+.spin { color: var(--green); display: inline-block; width: 1ch; }
+.repo-link { font-weight: 700; color: var(--blue); text-decoration: none; }
+.repo-link:hover { text-decoration: underline; }
+.commit { white-space: pre-wrap; word-break: break-word; }
+.sha { color: var(--amber); text-decoration: none; }
+.sha:hover { text-decoration: underline; }
+
 /* ---------- chips ---------- */
 .chips {
   flex: none;
@@ -335,6 +343,12 @@ kbd { font: inherit; padding: 0 5px; border: 1px solid var(--line); border-radiu
 .skillgrid h3 { margin: 0 0 2px; font-size: 0.92rem; }
 .skillgrid p { margin: 0; color: var(--dim); font-size: 0.92rem; }
 .plain footer { margin-top: 56px; color: var(--dim); font-size: 0.85rem; }
+.gh-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 12px; }
+.gh-list a { font-weight: 600; color: var(--text); }
+.gh-list .lang { margin-left: 10px; font-family: var(--mono); font-size: 0.78rem; color: var(--violet); }
+.gh-list .when { margin-left: 10px; font-size: 0.85rem; color: var(--dim); }
+.gh-list p { margin: 2px 0 0; color: var(--dim); font-size: 0.92rem; }
+.muted-line { color: var(--dim); font-size: 0.88rem; }
 
 .noscript { max-width: 640px; margin: 40px auto; padding: 0 20px; font-family: var(--sans); }
 
