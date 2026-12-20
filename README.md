@@ -1,0 +1,56 @@
+# Manjil Khatiwada — portfolio
+
+My personal site, built as a terminal you can actually type into. Recruiters who'd rather not type can tap the command buttons or switch to a normal page with one click.
+
+**Live:** _coming soon_
+
+![Terminal view](docs/terminal.jpg)
+
+## Try these
+
+| Command | What it shows |
+|---|---|
+| `help` | Every command |
+| `about` | Who I am |
+| `projects` | Everything I've built, with live and code links |
+| `project tactile` | Details on one project |
+| `skills`, `experience`, `education`, `contact` | The rest of the CV |
+| `theme` | Cycles the colours: night, amber and paper (light) |
+| `plain` | Switches to a regular page |
+
+There are a few hidden ones too (`ls`, `cat`, `history`, `date`, and one for recruiters: `sudo hire manjil`).
+
+## Features
+
+- **Tab completion** for commands and project names, **↑ / ↓ history**, and `Ctrl+L` to clear
+- **"Did you mean…?"** suggestions for typos, using Levenshtein distance
+- **Tap-friendly:** command buttons under the terminal, and every name in the output is clickable, so it works on a phone without the keyboard
+- **Plain view** at [`/#plain`](#) for anyone who just wants a normal page, plus screen-reader users and search engines
+- Three colour themes, remembered between visits
+- Respects Reduce Motion
+
+![Plain view](docs/plain.jpg)
+
+## How it's built
+
+Plain HTML, CSS and JavaScript, with no framework and no build step.
+
+```
+index.html        page shell and the terminal window
+css/style.css     themes (CSS custom properties), terminal and plain-view layout
+js/data.js        all the content: about, projects, skills, experience
+js/terminal.js    the shell: command table, parsing, history, tab completion, both views
+```
+
+The content lives in `data.js` and nowhere else, so the terminal and the plain view can never disagree. Adding a project is one new object in that file.
+
+## Run locally
+
+```bash
+python3 -m http.server 8000
+# open http://localhost:8000
+```
+
+## Contact
+
+khatiwadamanjil51@gmail.com · [github.com/Manjil100](https://github.com/Manjil100)
