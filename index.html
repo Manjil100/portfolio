@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Manjil Khatiwada — Student developer &amp; IT technician, Tauranga NZ</title>
+  <meta name="description" content="Portfolio of Manjil Khatiwada: final-year IT student at Toi Ohomai and tech repair specialist in Tauranga, New Zealand. Web apps, networking tools and UI work. Open to junior roles." />
+  <meta name="author" content="Manjil Khatiwada" />
+  <meta name="theme-color" content="#0b0f14" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Manjil Khatiwada — portfolio" />
+  <meta property="og:description" content="Student developer and IT technician in Tauranga, NZ. Type 'help' to look around." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f141b'/%3E%3Cpath d='M8 11l5 5-5 5' fill='none' stroke='%233fb950' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M16 22h8' stroke='%23c9d1d9' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="theme-night">
+  <a class="skip" href="#plain" id="skip-plain">Skip to plain view</a>
+
+  <main class="desk" id="desk">
+    <section class="window" aria-label="Interactive terminal portfolio">
+      <header class="titlebar">
+        <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="title">manjil@tauranga: ~</span>
+        <button type="button" class="view-btn" id="to-plain">Plain view</button>
+      </header>
+
+      <div class="screen" id="screen">
+        <div id="output" role="log" aria-live="polite" aria-label="Terminal output"></div>
+        <form class="prompt-line" id="prompt-form" autocomplete="off">
+          <label for="cmd" class="prompt"><span class="p-user">manjil</span><span class="p-at">@</span><span class="p-host">tauranga</span><span class="p-path">:~</span><span class="p-dollar">$</span></label>
+          <input id="cmd" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Type a command" />
+        </form>
+      </div>
+
+      <nav class="chips" aria-label="Quick commands">
+        <button type="button" data-cmd="help">help</button>
+        <button type="button" data-cmd="about">about</button>
+        <button type="button" data-cmd="projects">projects</button>
+        <button type="button" data-cmd="skills">skills</button>
+        <button type="button" data-cmd="experience">experience</button>
+        <button type="button" data-cmd="education">education</button>
+        <button type="button" data-cmd="contact">contact</button>
+        <button type="button" data-cmd="theme">theme</button>
+        <button type="button" data-cmd="clear">clear</button>
+      </nav>
+    </section>
+    <p class="desk-hint">Tap a command, or click inside and type. <kbd>Tab</kbd> completes, <kbd>↑</kbd> brings back history.</p>
+  </main>
+
+  <div class="plain" id="plain" hidden></div>
+
+  <noscript>
+    <div class="noscript">
+      <h1>Manjil Khatiwada</h1>
+      <p>Student developer and IT technician in Tauranga, New Zealand. Final-year Bachelor of Applied IT at Toi Ohomai (2027). Open to junior roles.</p>
+      <p>Email: <a href="mailto:khatiwadamanjil51@gmail.com">khatiwadamanjil51@gmail.com</a> · GitHub: <a href="https://github.com/Manjil100">github.com/Manjil100</a></p>
+    </div>
+  </noscript>
+
+  <script src="js/data.js"></script>
+  <script src="js/terminal.js"></script>
+</body>
+</html>
