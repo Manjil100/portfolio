@@ -39,6 +39,16 @@ window.PORTFOLIO = {
       code: 'https://github.com/Manjil100/tactile-ui',
     },
     {
+      id: 'packet-runner',
+      name: 'Packet Runner',
+      blurb: 'A subnetting game: route each packet to the right subnet before it hits the firewall.',
+      detail:
+        'Seven levels from /24 warm-ups to VLSM and /20 networks, then Overdrive. Every miss shows the AND operation in binary, so you learn by playing. It reuses the tested SubnetScope engine, its level generator is checked by 21 tests across thousands of random rounds, and the sound is synthesised with Web Audio. Works on phones.',
+      tags: ['JavaScript', 'Game', 'Networking', 'Web Audio'],
+      live: 'https://packet-runner-manjil.vercel.app',
+      code: 'https://github.com/Manjil100/packet-runner',
+    },
+    {
       id: 'smart-cafe',
       name: 'Smart Café',
       blurb: 'Café ordering system: customers order by phone, staff manage orders live.',
